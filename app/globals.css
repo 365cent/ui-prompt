@@ -44,6 +44,11 @@ body {
   contain-intrinsic-block-size: auto 28rem;
 }
 
+/* Room for Kumo ring/shadow inside deferred-section paint containment */
+.deferred-section-inset {
+  padding: 0.375rem;
+}
+
 .isolated-preview {
   contain: layout style paint;
 }

@@ -133,7 +133,7 @@ export function HomeSections({
           <Text variant="secondary">{t("home.features.subtitle")}</Text>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="deferred-section-inset grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => {
             const Icon = feature.icon;
             return (
@@ -184,7 +184,7 @@ export function HomeSections({
           <Text variant="secondary">{t("home.howItWorks.subtitle")}</Text>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="deferred-section-inset grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step) => {
             const Icon = step.icon;
             return (
@@ -216,7 +216,7 @@ export function HomeSections({
           <Text variant="secondary">{t("home.benefits.subtitle")}</Text>
         </div>
 
-        <div className="grid gap-4">
+        <div className="deferred-section-inset grid gap-4">
           {BENEFITS.map((pair, idx) => (
             <div
               key={idx}
@@ -273,7 +273,7 @@ export function HomeSections({
           </Text>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="deferred-section-inset flex flex-wrap gap-2">
           {[
             { label: "Glassmorphism", zh: "毛玻璃 Glassmorphism", href: `/${urlLang}/styles?q=glassmorphism` },
             { label: "Neo-Brutalism", zh: "新粗野主义 Neo-Brutalism", href: `/${urlLang}/styles?q=neoBrutalism` },
