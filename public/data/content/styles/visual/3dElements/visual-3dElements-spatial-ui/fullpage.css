@@ -1,0 +1,134 @@
+/* 3D Spatial UI - Global Styles */
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.perspective-container {
+  perspective: 1000px;
+}
+
+/* Increased translation classes for more depth */
+.translate-z-4 { 
+  transform: translateZ(10px); 
+}
+
+.translate-z-8 { 
+  transform: translateZ(25px); 
+}
+
+.translate-z-12 { 
+  transform: translateZ(40px); 
+}
+
+.translate-z-16 { 
+  transform: translateZ(60px); 
+}
+
+.translate-z-20 { 
+  transform: translateZ(80px); 
+}
+
+.hover\:translate-z-8:hover { 
+  transform: translateZ(30px); 
+}
+
+.hover\:translate-z-12:hover { 
+  transform: translateZ(50px); 
+}
+
+.hover\:translate-z-16:hover { 
+  transform: translateZ(80px); 
+}
+
+@keyframes scan {
+  0%, 100% { 
+    transform: rotateX(70deg) translateY(-50px); 
+    opacity: 0; 
+  }
+  50% { 
+    transform: rotateX(70deg) translateY(50px); 
+    opacity: 1; 
+  }
+}
+
+@keyframes float {
+  0%, 100% { 
+    transform: translateY(0px) rotate(0deg); 
+  }
+  50% { 
+    transform: translateY(-20px) rotate(5deg); 
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* Custom spin animation for 3D rotations */
+@keyframes spin3d {
+  from { 
+    transform: rotateX(0deg) rotateY(0deg); 
+  }
+  to { 
+    transform: rotateX(360deg) rotateY(360deg); 
+  }
+}
+
+.animate-spin-3d {
+  animation: spin3d 8s linear infinite;
+}
+
+/* Reduce effects mode: flatten 3D + stop expensive transforms/animations */
+.reduce-effects .transform-style-3d {
+  transform-style: flat;
+}
+
+.reduce-effects .perspective-container {
+  perspective: none;
+}
+
+.reduce-effects .translate-z-4,
+.reduce-effects .translate-z-8,
+.reduce-effects .translate-z-12,
+.reduce-effects .translate-z-16,
+.reduce-effects .translate-z-20,
+.reduce-effects .hover\:translate-z-8:hover,
+.reduce-effects .hover\:translate-z-12:hover,
+.reduce-effects .hover\:translate-z-16:hover {
+  transform: none !important;
+}
+
+.reduce-effects .animate-float,
+.reduce-effects .animate-spin-3d,
+.reduce-effects [class*="animate-"] {
+  animation: none !important;
+}
+
+/* Chromium lite mode: keep 3D but reduce depth + disable the most expensive effects */
+.chromium-lite .translate-z-4 { transform: translateZ(6px); }
+.chromium-lite .translate-z-8 { transform: translateZ(18px); }
+.chromium-lite .translate-z-12 { transform: translateZ(28px); }
+.chromium-lite .translate-z-16 { transform: translateZ(40px); }
+.chromium-lite .translate-z-20 { transform: translateZ(56px); }
+
+.chromium-lite .hover\:translate-z-8:hover { transform: translateZ(18px); }
+.chromium-lite .hover\:translate-z-12:hover { transform: translateZ(34px); }
+.chromium-lite .hover\:translate-z-16:hover { transform: translateZ(56px); }
+
+/* Backdrop blur + mask + blend are common Chrome perf killers */
+.chromium-lite [class*="backdrop-blur"] {
+  --tw-backdrop-blur: blur(0px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.chromium-lite [style*="mask-image"],
+.chromium-lite [style*="-webkit-mask-image"] {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+.chromium-lite [class*="mix-blend"] {
+  mix-blend-mode: normal !important;
+}

@@ -9,9 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@cloudflare/kumo": "^2.22.0",
+    "@phosphor-icons/react": "^2.1.10",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sonner": "^2.0.8",
+    "vaul": "^1.1.2"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
