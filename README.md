@@ -28,7 +28,7 @@ When generating web interfaces directly with AI coding tools (Claude Code, Curso
 - **25 UI Components** (`/[lang]/components`): Reusable component templates across Data Display, Feedback, Advanced, and Input Enhanced categories with multi-variant live demos, syntax-highlighted source code, and bilingual AI prompts.
 - **Bilingual i18n (`en-US` / `zh-CN`)**: URL-prefixed localization (`/en/...`, `/zh/...`) preserving active filters, query parameters, and localized prompt templates.
 - **Native Kumo UI & Interactions**: Built with `@cloudflare/kumo` (Cloudflare Blue accent), `⌘K` `CommandPalette` quick jump, native `vaul` prompt drawer, `sonner` toast notifications, and FOUC-free Light / Dark / System theming.
-- **Performance & SEO**: Server-preloaded catalogs and initial demos, 4-layer demo caching (RSC preload, in-memory cache, persistent Cache Storage API, low-priority hover prefetching + Netlify durable edge CDN headers), zero-CLS Kumo shimmer skeletons, dynamic `/sitemap.xml`, `/robots.txt`, and `@graph` JSON-LD.
+- **Performance & SEO**: Server-preloaded catalogs and initial demos, 4-layer demo caching (RSC preload, in-memory cache, persistent Cache Storage API, low-priority hover prefetching, and edge CDN headers), zero-CLS Kumo shimmer skeletons, dynamic `/sitemap.xml`, `/robots.txt`, and `@graph` JSON-LD.
 
 ---
 
@@ -53,11 +53,3 @@ npm run lint
 npm run build
 npm run start
 ```
-
----
-
-## Deploying to Netlify
-
-The repository includes [netlify.toml](netlify.toml) pre-configured with Node 22, Next.js build settings, security headers, and `Netlify-CDN-Cache-Control` (`durable`) caching for `/data/**`, `/sitemap.xml`, and static assets.
-
-Set `NEXT_PUBLIC_SITE_URL` in your Netlify environment variables (e.g. `https://your-domain.com`) so `/sitemap.xml`, `/robots.txt`, and canonical `metadataBase` links point to your production domain.

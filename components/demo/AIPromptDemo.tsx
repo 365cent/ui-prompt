@@ -1,23 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Badge, Button, Surface, Text } from "@cloudflare/kumo";
-import { ArrowCounterClockwise, Check, TerminalWindow } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  Check,
+  Pause,
+  Play,
+  TerminalWindow,
+} from "@phosphor-icons/react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { getCurrentStage } from "@/lib/utils/cyberpunkTimeline";
-import {
-  CyberBackground,
-  CyberGrid,
-  CyberScanLine,
-} from "@/components/cyberpunk/BackgroundLayers";
-import { CyberNavbar } from "@/components/cyberpunk/CyberNavbar";
-import { CyberHero } from "@/components/cyberpunk/CyberHero";
-import {
-  CyberCards,
-  CyberFooter,
-  CyberTerminal,
-} from "@/components/cyberpunk/ContentSections";
-import { GlobalStyles } from "@/components/cyberpunk/GlobalStyles";
+
+const CyberpunkPreviewCanvas = dynamic(
+  () =>
+    import("./CyberpunkPreviewCanvas").then((m) => ({
+      default: m.CyberpunkPreviewCanvas,
+    })),
+  { ssr: false }
+);
 
 const NEON_NOIR_PROMPTS = {
   "zh-CN": `请以「霓虹黑色电影」风格创建一个网页界面，融合赛博朋克和黑色电影美学。
@@ -38,6 +40,10 @@ Design features:
 • Simulated rainy night cityscape texture`,
 };
 
+const TYPING_DURATION_MS = 3500;
+const GENERATION_DURATION_MS = 12000;
+const FRAME_INTERVAL_MS = 50; // ~20fps: smooth visual progression with minimal main-thread work
+
 export function AIPromptDemo() {
   const { t, language, urlLang } = useLanguage();
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -47,14 +53,18 @@ export function AIPromptDemo() {
   const [charIndex, setCharIndex] = useState(0);
   const [totalProgress, setTotalProgress] = useState(0);
   const [isVisible, setIsVisible] = useState(true);
-  const [showCursor, setShowCursor] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+  const [previewMounted, setPreviewMounted] = useState(false);
+
   const prevStageRef = useRef("");
+  const elapsedRef = useRef(0);
+  const lastScrolledCharsRef = useRef(0);
 
   const promptText = NEON_NOIR_PROMPTS[language];
   const isTypingDone = charIndex >= promptText.length;
   const isComplete = totalProgress >= 100;
 
-  // Modern Web Guidance: pause off-screen animation using contentvisibilityautostatechange / IntersectionObserver
+  // Pause off-screen animation using contentvisibilityautostatechange + IntersectionObserver
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -84,47 +94,102 @@ export function AIPromptDemo() {
     };
   }, []);
 
-  // Phase 1: Terminal typing (0% -> 50% over ~3.5s)
+  // Preload the lazy Cyberpunk preview chunk during idle time so it's ready before Phase 2
   useEffect(() => {
-    if (!isVisible || isTypingDone) return;
-    const speed = Math.max(8, 3500 / promptText.length);
-    const timer = window.setTimeout(() => {
-      setCharIndex((prev) => {
-        const next = prev + 1;
-        setTotalProgress((next / promptText.length) * 50);
-        return next;
-      });
-    }, speed);
-    return () => window.clearTimeout(timer);
-  }, [isVisible, isTypingDone, charIndex, promptText.length]);
-
-  // Phase 2: Cyberpunk UI generation (50% -> 100% over 12s)
-  useEffect(() => {
-    if (!isVisible || !isTypingDone || isComplete) return;
-    const interval = window.setInterval(() => {
-      setTotalProgress((prev) => {
-        const next = prev + 50 / (12 * 30);
-        return next >= 100 ? 100 : next;
-      });
-    }, 1000 / 30);
-    return () => window.clearInterval(interval);
-  }, [isVisible, isTypingDone, isComplete]);
-
-  // Blinking terminal cursor
-  useEffect(() => {
-    if (!isVisible) return;
-    const interval = window.setInterval(() => {
-      setShowCursor((prev) => !prev);
-    }, 500);
-    return () => window.clearInterval(interval);
-  }, [isVisible]);
-
-  // Auto-scroll terminal as text types
-  useEffect(() => {
-    if (terminalRef.current) {
-      terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+    const preload = () => {
+      void import("./CyberpunkPreviewCanvas");
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preload, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
     }
-  }, [charIndex, isComplete]);
+    const timer = window.setTimeout(preload, 800);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Single rAF-throttled animation loop (Phase 1 typing + Phase 2 generation)
+  // Respects prefers-reduced-motion by jumping directly to the completed static state.
+  useEffect(() => {
+    if (!isVisible || isPaused || isComplete) return;
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+      const rafId = window.requestAnimationFrame(() => {
+        elapsedRef.current = TYPING_DURATION_MS + GENERATION_DURATION_MS;
+        setCharIndex(promptText.length);
+        setTotalProgress(100);
+        setPreviewMounted(true);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    let rafId = 0;
+    let lastTick = performance.now();
+    let lastCommit = 0;
+
+    const step = (now: number) => {
+      const delta = Math.min(now - lastTick, 120);
+      lastTick = now;
+      elapsedRef.current += delta;
+
+      const totalDuration = TYPING_DURATION_MS + GENERATION_DURATION_MS;
+      const done = elapsedRef.current >= totalDuration;
+
+      if (done || now - lastCommit >= FRAME_INTERVAL_MS) {
+        lastCommit = now;
+        const elapsed = Math.min(elapsedRef.current, totalDuration);
+
+        if (elapsed <= TYPING_DURATION_MS) {
+          const ratio = elapsed / TYPING_DURATION_MS;
+          const nextChars = Math.min(
+            promptText.length,
+            Math.floor(ratio * promptText.length)
+          );
+          const nextProgress = ratio * 50;
+          setCharIndex(nextChars);
+          setTotalProgress(nextProgress);
+          if (nextProgress >= 40) {
+            setPreviewMounted(true);
+          }
+        } else {
+          const genRatio =
+            (elapsed - TYPING_DURATION_MS) / GENERATION_DURATION_MS;
+          const nextProgress = Math.min(100, 50 + genRatio * 50);
+          setCharIndex(promptText.length);
+          setTotalProgress(nextProgress);
+          setPreviewMounted(true);
+        }
+      }
+
+      if (!done) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isVisible, isPaused, isComplete, promptText.length]);
+
+  // Batch terminal auto-scroll cleanly inside rAF without per-character layout thrashing
+  useEffect(() => {
+    const el = terminalRef.current;
+    if (!el) return;
+    if (
+      !isComplete &&
+      charIndex - lastScrolledCharsRef.current < 8 &&
+      charIndex !== promptText.length
+    ) {
+      return;
+    }
+    lastScrolledCharsRef.current = charIndex;
+    const rafId = window.requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [charIndex, isComplete, promptText.length]);
 
   const actualProgress = useMemo(
     () => (totalProgress >= 50 ? ((totalProgress - 50) / 50) * 100 : 0),
@@ -136,7 +201,7 @@ export function AIPromptDemo() {
   // Follow-along scroll inside the Cyberpunk preview container
   useEffect(() => {
     const container = previewScrollRef.current;
-    if (!container || totalProgress < 50) return;
+    if (!container || totalProgress < 50 || isPaused) return;
 
     if (totalProgress >= 100) {
       const tId = window.setTimeout(() => {
@@ -164,15 +229,22 @@ export function AIPromptDemo() {
       }, 180);
       return () => window.clearTimeout(tId);
     }
-  }, [totalProgress, currentStage]);
+  }, [totalProgress, currentStage, isPaused]);
 
   const handleReplay = useCallback(() => {
+    elapsedRef.current = 0;
+    lastScrolledCharsRef.current = 0;
+    prevStageRef.current = "";
+    setIsPaused(false);
     setCharIndex(0);
     setTotalProgress(0);
-    prevStageRef.current = "";
     if (previewScrollRef.current) {
       previewScrollRef.current.scrollTop = 0;
     }
+  }, []);
+
+  const handleTogglePause = useCallback(() => {
+    setIsPaused((prev) => !prev);
   }, []);
 
   const displayedText = promptText.slice(0, charIndex);
@@ -190,16 +262,36 @@ export function AIPromptDemo() {
               : "Paste a style prompt and watch a cohesive UI materialize"}
           </Text>
         </div>
-        <Button variant="secondary" size="sm" onClick={handleReplay}>
-          <ArrowCounterClockwise size={15} aria-hidden="true" />
-          <span>{urlLang === "zh" ? "重新演示" : "Replay demo"}</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          {!isComplete && (
+            <Button variant="secondary" size="sm" onClick={handleTogglePause}>
+              {isPaused ? (
+                <Play size={15} aria-hidden="true" />
+              ) : (
+                <Pause size={15} aria-hidden="true" />
+              )}
+              <span>
+                {isPaused
+                  ? urlLang === "zh"
+                    ? "播放"
+                    : "Play"
+                  : urlLang === "zh"
+                    ? "暂停"
+                    : "Pause"}
+              </span>
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={handleReplay}>
+            <ArrowCounterClockwise size={15} aria-hidden="true" />
+            <span>{urlLang === "zh" ? "重新演示" : "Replay demo"}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Exact 30/70 split demo container */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-10 md:h-[600px]">
         {/* Left: AI Terminal (30%) */}
-        <Surface className="flex h-[460px] flex-col overflow-hidden rounded-xl bg-[#0a0a0a] ring-1 ring-kumo-line md:col-span-3 md:h-full">
+        <Surface className="isolated-preview flex h-[460px] flex-col overflow-hidden rounded-xl bg-[#0a0a0a] ring-1 ring-kumo-line md:col-span-3 md:h-full">
           <div className="flex items-center justify-between border-b border-emerald-500/30 bg-[#0f0f0f] px-4 py-2.5">
             <div className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-full bg-red-500" />
@@ -230,14 +322,15 @@ export function AIPromptDemo() {
             <div className="whitespace-pre-wrap">
               {displayedText}
               <span
+                aria-hidden="true"
                 className={`ml-1 inline-block h-3.5 w-2 bg-[#00ff41] align-middle ${
-                  showCursor ? "opacity-100" : "opacity-0"
+                  isVisible && !isPaused ? "terminal-cursor-blink" : ""
                 }`}
               />
             </div>
 
             {isTypingDone && !isComplete && (
-              <div className="mt-4 animate-pulse text-xs font-medium text-[#00ffff]">
+              <div className="mt-4 text-xs font-medium text-[#00ffff]">
                 ✻ {t("aiDemo.generatingMessage")} ({Math.round(actualProgress)}%)
               </div>
             )}
@@ -257,7 +350,7 @@ export function AIPromptDemo() {
         </Surface>
 
         {/* Right: Cyberpunk Browser Preview (70%) */}
-        <Surface className="flex h-[520px] flex-col overflow-hidden rounded-xl bg-kumo-base ring-1 ring-kumo-line md:col-span-7 md:h-full">
+        <Surface className="isolated-preview flex h-[520px] flex-col overflow-hidden rounded-xl bg-kumo-base ring-1 ring-kumo-line md:col-span-7 md:h-full">
           <div className="flex items-center justify-between border-b border-kumo-line bg-kumo-elevated px-4 py-2.5">
             <div className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-full bg-red-400" />
@@ -289,7 +382,7 @@ export function AIPromptDemo() {
               </span>
             </div>
 
-            {/* Live Cyberpunk preview stages */}
+            {/* Live Cyberpunk preview stages — lazy-mounted to keep initial paint/hydration light */}
             <div
               ref={previewScrollRef}
               className="cyberpunk-container absolute inset-0 overflow-y-auto overflow-x-hidden"
@@ -299,25 +392,12 @@ export function AIPromptDemo() {
                 pointerEvents: totalProgress >= 50 ? "auto" : "none",
               }}
             >
-              <GlobalStyles />
-              <div
-                style={{
-                  minHeight: "100%",
-                  paddingBottom: "2rem",
-                  backgroundColor: "#0a0a0a",
-                }}
-              >
-                <CyberBackground progress={actualProgress} />
-                <CyberGrid progress={actualProgress} />
-                <CyberScanLine progress={actualProgress} />
-                <div className="content-layer">
-                  <CyberNavbar progress={actualProgress} />
-                  <CyberHero progress={actualProgress} />
-                  <CyberCards progress={actualProgress} />
-                  <CyberTerminal progress={actualProgress} />
-                  <CyberFooter progress={actualProgress} />
-                </div>
-              </div>
+              {previewMounted && (
+                <CyberpunkPreviewCanvas
+                  progress={actualProgress}
+                  paused={!isVisible || isPaused}
+                />
+              )}
             </div>
           </div>
         </Surface>

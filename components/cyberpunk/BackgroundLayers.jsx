@@ -67,6 +67,7 @@ export function CyberScanLine({ progress }) {
       className="cyber-scanline"
     >
       <div
+        className="cyber-scan-anim"
         style={{
           position: 'absolute',
           inset: 0,
@@ -74,7 +75,6 @@ export function CyberScanLine({ progress }) {
           zIndex: 2,
           background: 'linear-gradient(transparent 50%, rgba(0, 255, 65, 0.03) 50%)',
           backgroundSize: '100% 4px',
-          animation: 'cyber-scan 8s linear infinite',
         }}
       />
     </AnimatedWrapper>

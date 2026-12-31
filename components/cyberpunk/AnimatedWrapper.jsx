@@ -58,7 +58,7 @@ export function AnimatedWrapper({
           ...baseStyle,
           opacity: animProgress,
           transform: `translateY(${(1 - animProgress) * 20}px)`,
-          transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
         };
 
       case 'fadeInDown':
@@ -66,7 +66,7 @@ export function AnimatedWrapper({
           ...baseStyle,
           opacity: animProgress,
           transform: `translateY(${(1 - animProgress) * -20}px)`,
-          transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
         };
 
       case 'fadeInLeft':
@@ -74,7 +74,7 @@ export function AnimatedWrapper({
           ...baseStyle,
           opacity: animProgress,
           transform: `translateX(${(1 - animProgress) * -20}px)`,
-          transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
         };
 
       case 'fadeInRight':
@@ -82,7 +82,7 @@ export function AnimatedWrapper({
           ...baseStyle,
           opacity: animProgress,
           transform: `translateX(${(1 - animProgress) * 20}px)`,
-          transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
         };
 
       case 'scaleIn':
@@ -90,7 +90,7 @@ export function AnimatedWrapper({
           ...baseStyle,
           opacity: animProgress,
           transform: `scale(${0.8 + animProgress * 0.2})`,
-          transition: 'all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)', // bounce effect
+          transition: 'opacity 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)',
         };
 
       case 'slideDown':
@@ -98,7 +98,7 @@ export function AnimatedWrapper({
           ...baseStyle,
           opacity: animProgress,
           transform: `translateY(${(1 - animProgress) * -100}%)`,
-          transition: 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
         };
 
       default:

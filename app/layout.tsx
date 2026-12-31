@@ -7,11 +7,14 @@ import "./globals.css";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -37,7 +40,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <meta name="color-scheme" content="light dark" />
-        <link rel="preconnect" href="https://cdn.tailwindcss.com" />
         <link rel="dns-prefetch" href="https://cdn.tailwindcss.com" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <SiteJsonLd />

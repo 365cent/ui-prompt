@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Badge,
@@ -79,6 +79,21 @@ export function HomeSections({
   const [featureDialogOpen, setFeatureDialogOpen] = useState(false);
   const stats = initialStats;
 
+  // Warm up the styles catalog at low priority during browser idle time for instant next-page navigation
+  useEffect(() => {
+    const warmCatalog = () => {
+      fetch("/data/styles-catalog.json", {
+        priority: "low",
+      } as RequestInit).catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warmCatalog, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warmCatalog, 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const handleOpenFeature = (feature: FeatureItem) => {
     setSelectedFeature(feature);
     setFeatureDialogOpen(true);
@@ -110,7 +125,7 @@ export function HomeSections({
       </Surface>
 
       {/* Features Section (6 Kumo LayerCards + LayerDialog) */}
-      <section className="flex flex-col gap-6">
+      <section className="deferred-section flex flex-col gap-6">
         <div className="grid gap-1.5">
           <Text as="h2" variant="heading2">
             {t("home.features.title")}
@@ -161,7 +176,7 @@ export function HomeSections({
       </section>
 
       {/* How It Works Section (4 Steps) */}
-      <section className="flex flex-col gap-6">
+      <section className="deferred-section flex flex-col gap-6">
         <div className="grid gap-1.5">
           <Text as="h2" variant="heading2">
             {t("home.howItWorks.title")}
@@ -193,7 +208,7 @@ export function HomeSections({
       </section>
 
       {/* Benefits Section (Problem -> Solution Pairs) */}
-      <section className="flex flex-col gap-6">
+      <section className="deferred-section flex flex-col gap-6">
         <div className="grid gap-1.5">
           <Text as="h2" variant="heading2">
             {t("home.benefits.title")}
@@ -244,7 +259,7 @@ export function HomeSections({
       </section>
 
       {/* Popular Design Styles & AI Prompt Topics (SEO internal links + quick jump) */}
-      <section className="flex flex-col gap-5">
+      <section className="deferred-section flex flex-col gap-5">
         <div className="grid gap-1.5">
           <Text as="h2" variant="heading2">
             {urlLang === "zh"

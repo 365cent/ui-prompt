@@ -117,7 +117,7 @@ export function SiteHeader() {
               alt={t("header.appName")}
               width={32}
               height={32}
-              priority
+              loading="eager"
               className="size-8 rounded-lg ring-1 ring-kumo-line"
             />
             <span className="text-base font-semibold text-kumo-strong">
